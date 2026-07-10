@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DGS | project</title>
+        <link rel="shortcut icon" href="asset/img/logo dgss.png" type="image/x-icon">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+      <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Syne', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: '#0a0a0a',
+                        light: '#EAEAEA',
+                        accent: '#3B82F6',
+                        glass: 'rgba(255, 255, 255, 0.05)',
+                    },
+                    backgroundImage: {
+                        'noise': "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22 opacity=%220.05%22/%3E%3C/svg%3E')",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #1b1a1a;
+            color: #EAEAEA;
+            overflow-x: hidden;
+            cursor: none; /* Hide default cursor for custom one */
+        }
+        
+    
+        /* Utility */
+        .text-outline {
+            -webkit-text-stroke: 1px rgba(255,255,255,0.3);
+            color: transparent;
+            transition: all 0.5s ease;
+        }
+        .group:hover .text-outline {
+            -webkit-text-stroke: 1px #fff;
+            color: transparent;
+        }
+
+        /* Loader */
+        .loader-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #EAEAEA;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-origin: top;
+        }
+
+        /* Button Hover Animation */
+        .btn-hover-effect {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-hover-effect::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.7, 0, 0.3, 1);
+            z-index: -1;
+        }
+        .btn-hover-effect:hover::after {
+            transform: translateY(0);
+        }
+        .btn-hover-effect:hover {
+            color: black;
+        }
+
+        /* Split Text Trick */
+        .char {
+            display: inline-block;
+            transform: translateY(100%);
+        }
+
+
+                #custom-cursor {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            background-color: white;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transform: translate(-50%, -50%);
+            transition: transform 0.075s ease-out;
+        }
+
+        .crinkle-filter {
+            filter: url(#crinkle);
+        }
+
+        /* Prevent text selection while interacting */
+        .no-select {
+            user-select: none;
+
+        }
+
+
+        @media (max-width: 768px) {
+            #custom-cursor{
+                display: none;
+            }
+            #svg-canvas{
+                display: none;
+            }
+             #crinkle{
+                display: none;
+            }
+        }
+
+    </style>
+</head>
+<body class="bg-dark selection:bg-white selection:text-black">
+
+
+    <!-- Custom Cursor -->
+    <div id="custom-cursor"></div>
+
+        <svg id="svg-canvas" class="absolute inset-0 w-full h-full pointer-events-none">
+        <defs>
+            <filter id="crinkle">
+                <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
+            </filter>
+        </defs>
+        
+        <!-- The Main Scratch Path -->
+        <polyline id="scratch-path" 
+                  fill="none" 
+                  stroke="rgba(255, 255, 255, 0.4)" 
+                  stroke-width="1.5" 
+                  stroke-linecap="round" 
+                  stroke-linejoin="round" 
+                  class="crinkle-filter">
+        </polyline>
+
+        <!-- Container for temporary spark lines -->
+        <g id="sparks-container"></g>
+    </svg>
+    
+    <!-- LOADER -->
+        <div class="loader-screen flex-col gap-4">
+            <h1 class="font-display font-bold text-6xl text-dark overflow-hidden">
+                <span class="loader-text block transform translate-y-full">DGS Projects</span>
+            </h1>
+            <div class="w-48 h-[2px] bg-gray-300 relative overflow-hidden">
+                <div class="loader-bar absolute top-0 left-0 h-full bg-dark w-0"></div>
+            </div>
+        </div>
+
+    <!-- NAV -->
+    <nav class="fixed top-0 left-0 w-full z-50 px-6 py-6 flex justify-between items-center mix-blend-difference text-white transition-all duration-500" id="navbar">
+        <a href="index.html" class="text-xl md:text-2xl font-display font-bold tracking-tighter z-50 interactive">DGS.</a>
+        
+        <div class="hidden md:flex gap-10 font-sans text-xs uppercase tracking-[0.2em] font-medium">
+            <a href="index.html" class="hover:text-gray-400 transition-colors interactive">Home</a>
+            <a href="#about" class="hover:text-gray-400 transition-colors interactive">About</a>
+            <a href="collection.html" class="hover:text-gray-400 transition-colors interactive">Collection</a>
+            <a href="#projects" class="hover:text-gray-400 transition-colors interactive">Projects</a>
+            <a href="#contact" class="hover:text-gray-400 transition-colors interactive">Contact</a>
+        </div>
+
+        <button id="menu-btn" class="md:hidden z-50 text-xl interactive">
+            <i class="fa-solid fa-bars"></i>
+        </button>   
+    </nav>
+
+    <!-- MOBILE MENU OVERLAY -->
+    <div id="mobile-menu" class="fixed inset-0 bg-dark z-40 transform translate-x-full transition-transform duration-700 ease-[cubic-bezier(0.7,0,0.3,1)] flex flex-col justify-center items-center gap-8">
+        <a href="index.html" class="mobile-link text-4xl font-display font-bold text-outline hover:text-white transi 3 3">Home</a>
+        <a href="#about" class="mobile-link text-4xl font-display font-bold text-outline hover:text-white transition-colors">About</a>
+        <a href="collection.html" class="mobile-link text-4xl font-display font-bold text-outline hover:text-white transition-colors">Collection</a>
+        <a href="#projects" class="mobile-link text-4xl font-display font-bold text-outline hover:text-white transition-colors">Projects</a>
+        <a href="#contact" class="mobile-link text-4xl font-display font-bold text-outline hover:text-white transition-colors">Contact</a>
+    </div>
+
+    <main>
+        <!-- HERO SECTION -->
+         <section id="home" class="relative w-full h-screen flex flex-col justify-center items-center overflow-hidden">
+            <!-- Background Image with Dark Overlay -->
+            <div class="absolute inset-0 z-0">
+                <img id="hero-img" src="https://images.unsplash.com/photo-1550505105-b12e6167c525?q=80&w=2074&auto=format&fit=crop" class="w-full h-full object-cover opacity-30 scale-125" alt="Glass Texture">
+                <div class="absolute inset-0 bg-gradient-to-b from-dark/60 via-dark/20 to-dark"></div>
+            </div>
+
+            <!-- Foreground Content -->
+            <div class="z-10 text-center px-4 relative">
+                <div class="overflow-hidden">
+                    <h1 class="hero-title hero-title-solid font-display font-bold text-[14vw] md:text-[12vw] leading-[0.85] tracking-tighter uppercase transform translate-y-full">
+                        Decor
+                    </h1>
+                </div>
+                <div class="overflow-hidden">
+                    <h1 class="hero-title hero-title-outline font-display font-bold text-[14vw] md:text-[12vw] leading-[0.85] uppercase transform translate-y-full text-outline">
+                        Glass AND Solutions
+                    </h1>
+                </div>
+                <div class="overflow-hidden mt-6">
+                    <p class="hero-sub font-sans text-xs md:text-sm lg:text-base tracking-[0.4em] uppercase text-white font-semibold opacity-0 transform translate-y-4">
+                        <b>- ALL ABOUT GLASS -</b><br>Defining Modern Architecture
+                    </p>
+                </div>
+            </div>
+
+            <!-- Scroll Indicator -->
+            <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-70 animate-bounce">
+                <span class="text-[10px] uppercase tracking-widest text-white">Scroll</span>
+                <i class="fa-solid fa-chevron-down text-xs text-white"></i>
+            </div>
+        </section>
+
+        <!-- ABOUT SECTION -->
+        <section id="about" class="relative py-20 md:py-32 px-6 md:px-12 bg-dark z-10 border-t border-white/10">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+                <div class="order-2 md:order-1">
+                    <span class="text-accent text-xs font-bold tracking-widest uppercase mb-4 block reveal-fade">Our Projects</span>
+                    <h2 class="font-display text-4xl md:text-6xl font-bold leading-tight mb-8 reveal-type-trigger">Where Design  <br>Meets Glass Perfection.</h2>
+                    <p class="font-sans text-gray-400 leading-relaxed mb-8 max-w-md reveal-fade">
+            ABOUT <b> DGS – Decor Glass & Solutions</b>, every project reflects our commitment to quality, precision, and innovative glass design. With years of industry experience, we have successfully delivered a wide range of glass solutions for residential, commercial, and industrial spaces. <br> <br>
+
+Our completed projects include toughened glass installations, glass partitions, aluminum & glass doors, railings, facades, shower enclosures, office interiors,aluminum work, ACP, MS & SS fabrication and customized glass works. Each project is executed using high-quality materials, modern techniques, and expert craftsmanship to ensure durability, safety, and aesthetic appeal. <br> <br>
+
+We believe that glass is not just a material—it’s a design statement. From concept to completion, we work closely with our clients to transform ideas into elegant and functional spaces.
+Your vision, our expertise—delivered with perfection.
+                    </p>
+                    <div class="flex gap-12 border-t border-white/10 pt-8 reveal-fade">
+                        <div class="interactive">
+                            <h3 class="font-display text-3xl font-bold">2012</h3>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Established</p>
+                        </div>
+                        <div class="interactive">
+                            <h3 class="font-display text-3xl font-bold">500+</h3>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Projects</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="order-1 md:order-2 relative h-[50vh] md:h-[70vh] w-full overflow-hidden rounded-sm reveal-scale">
+                    <img src="asset/img/img123.jpg" class="w-full h-full object-cover parallax-img scale-110" alt="Architecture">
+                </div>
+            </div>
+        </section>
+
+        <!-- OUR FOUNDER SECTION -->
+
+        <!-- COLLECTION (GALLERY) -->
+     
+
+        <!-- HORIZONTAL PROJECTS SECTION -->
+        <section id="projects" class="relative bg-white text-dark overflow-hidden">
+            <div id="projects-container" class="h-auto md:h-screen w-full flex flex-col md:flex-row md:flex-nowrap">
+                <div class="panel w-full md:w-[40vw] h-[50vh] md:h-screen flex flex-col justify-center px-8 md:px-16 flex-shrink-0 bg-light z-10">
+                    <span class="text-xs font-bold uppercase tracking-widest mb-4 border border-dark rounded-full px-3 py-1 self-start reveal-fade">Portfolio</span>
+                    <h2 class="font-display text-5xl md:text-7xl font-bold mb-6 reveal-type-trigger">Selected<br>Works</h2>
+                    <p class="text-gray-600 max-w-sm mb-10 reveal-fade">A curation of our finest installations across residential and commercial sectors.</p>
+                    
+
+
+
+                    <div class="mt-12 flex gap-2 text-[10px] font-bold opacity-30">
+                        <span><i class="fa-solid fa-arrow-right animate-pulse"></i> Scroll To View</span>
+                    </div>
+                </div>
+
+
+
+
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/CLIENTS.png" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 1">
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                   
+                    </div>
+                </div>
+
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/SAHARA HOTEL.jpeg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">HOTEL SAHARA STAR</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Interior & Exterior Glass Railing, Partition, Window, etc</p>
+                    </div>
+                </div>
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/KOHINOOR IKSHANA RESORT.jpeg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">KOHINOOR IKSHANA RESORT</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Glass Window, Partition, shower cubical, Railing</p>
+                    </div>
+                </div>
+
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/KOHINOOR ELITE.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold"> KOHINOOR ELITE</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Glass WindowS AND Partitions</p>
+                    </div>
+                </div>
+
+
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/864 SADANAND.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">864 SADANAND DADAR</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Exterior Glass Railing and MS ACP Fabrication</p>
+                    </div>
+                </div>
+
+                                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/KOHINOOR CONTINENTAL.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">KOHINOOR CONTINENTAL</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Glass Window, Partition, shower cubical, Railing</p>
+                    </div>
+                </div>
+
+
+                                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/phoenix mall lower parel.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">phoenix mall</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">GLASS CANOPY,automatic sliding DOOR, Railing AND ETC</p>
+                    </div>
+                </div>
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/Suraksha smart city.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">Suraksha Smart City</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Exterior Glass Railing </p>
+                    </div>
+                </div>
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/RAHEJA WORLI.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">RAHEJA WORLI</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Exterior Glass Railing </p>
+                    </div>
+                </div>
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/one-avighna-park.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">One avighna park</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Exterior Glass Railing </p>
+                    </div>
+                </div>               
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/Lodha lower parel.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">Lodha lower parel</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">Exterior Glass Railing </p>
+                    </div>
+                </div>       
+
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/Bank of Baroda Office BKC.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">Bank of Baroda Office BKC</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">automatic sliding DOOR </p>
+                    </div>
+                </div>
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/bharat petroleum office bkc.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">Bharat Petroleum Office BKC</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">automatic sliding DOOR and glass Partition </p>
+                    </div>
+                </div>               
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/icici bank bkc.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">ICICI Bank BKC</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">GLASS FACADE WINDOW AND PARTITION </p>
+                    </div>
+                </div>                     
+
+
+                <div class="panel w-full md:w-[70vw] h-[60vh] md:h-screen flex-shrink-0 relative group border-r border-gray-200 interactive">
+                    <img src="asset/img/bharat diamond bros bkc.jpg" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt="Project 2">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-0 left-0 p-8 md:p-16 bg-gradient-to-t from-black/80 to-transparent w-full text-white transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        <h3 class="font-display text-4xl md:text-6xl font-bold">Bharat Diamond Bourse BKC</h3>
+                        <p class="text-sm uppercase tracking-widest mt-2">GLASS FACADE WINDOW AND PARTITION </p>
+                    </div>
+                </div>     
+
+            </div>
+        </section>
+
+        <!-- CONTACT SECTION -->
+        <section id="contact" class="relative min-h-[90vh] bg-dark flex flex-col justify-between py-24 px-6 md:px-12 border-t border-white/10">
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-16">
+                <div>
+                    <h2 class="font-display text-6xl md:text-8xl font-bold mb-8 reveal-type-trigger">Let's <br><span class="text-[#4b5563]">Create.</span></h2>
+                    <div class="space-y-8 font-sans reveal-fade">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest mb-2">Visit Us</p>
+                            <p class="text-xl interactive">I 404 Rashmi Star City, Evershine City,<br> Near Achole Police Station, Vasai East,<br>Mumbai</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest mb-2">Contact</p>
+                            <a href="mailto:decorglasssolution@ymail.com" class="block text-2xl hover:text-[#4b5563] transition-colors interactive">decorglasssolution@ymail.com</a>
+                            <p class="text-xl mt-2 interactive">+91 9930270636 </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white/5 backdrop-blur-lg border border-white/10 p-8 md:p-12 rounded-2xl reveal-fade shadow-[0_0_50px_rgba(255,255,255,0.02)]">
+                   <form 
+                     action="https://api.web3forms.com/submit" 
+                     method="POST" 
+                     class="space-y-6"
+                   >
+                     <!-- Web3Forms Access Key -->
+                     <input type="hidden" name="access_key" value="d8bdc32e-1d80-4793-a22e-3c832ebdee3b">
+
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         <div>   
+                             <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-semibold">Name</label>
+                             <input 
+                               type="text" 
+                               name="name"
+                               required 
+                               class="w-full bg-transparent border-b border-gray-600 pb-2 focus:border-[#4b5563] focus:outline-none transition-colors interactive"
+                             >
+                         </div>
+
+                         <div>
+                             <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-semibold">Phone</label>
+                             <input 
+                               type="tel" 
+                               name="phone"
+                               required 
+                               class="w-full bg-transparent border-b border-gray-600 pb-2 focus:border-[#4b5563] focus:outline-none transition-colors interactive"
+                             >
+                         </div>
+
+                         <div>
+                             <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-semibold">Email</label>
+                             <input 
+                               type="email" 
+                               name="email"
+                               required 
+                               class="w-full bg-transparent border-b border-gray-600 pb-2 focus:border-[#4b5563] focus:outline-none transition-colors interactive"
+                             >
+                         </div>
+
+                         <div>
+                             <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-semibold">Service</label>
+                             <select 
+                               name="service"
+                               class="w-full bg-transparent border-b border-gray-600 pb-2 focus:border-[#4b5563] focus:outline-none transition-colors text-white [&>option]:text-black interactive"
+                             >
+                                 <option>Residential Installation</option>
+                                 <option>Commercial Facade</option>
+                                 <option>Custom Design</option>
+                                 <option>Maintenance</option>
+                             </select>
+                         </div>
+                     </div>
+
+                     <div>
+                         <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-semibold">Message</label>
+                         <textarea 
+                           name="message"
+                           rows="3" 
+                           class="w-full bg-transparent border-b border-gray-600 pb-2 focus:border-[#4b5563] focus:outline-none transition-colors interactive"
+                         ></textarea>
+                     </div>
+
+                     <button 
+                       type="submit" 
+                       class="w-full py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-[#4b5563] hover:text-white transition-all duration-300 mt-4 interactive rounded-lg"
+                     >
+                         Get Quote
+                     </button>
+                   </form>
+                </div>
+            </div>
+
+            <!-- Premium Footer Block -->
+            <div class="w-full mt-24 pt-16 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-12 text-gray-400">
+                <!-- Column 1: Brand & Socials -->
+                <div class="space-y-6">
+                    <h4 class="font-display text-lg font-bold text-white leading-tight">DECOR GLASS AND SOLUTIONS</h4>
+                    <p class="text-sm leading-relaxed">
+                        Dissolving boundaries through the art of architectural glass. Delivering lasting quality, functional elegance, and complete customer satisfaction.
+                    </p>
+                    <div class="flex gap-4 pt-2">
+                        <a href="https://www.facebook.com/decorglassandsolutions.decorglassandsolutions?rdid=3BGeF8xOqPPvgJym&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F192aj8kxQ3%2F#" 
+                           class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-[#4b5563] hover:border-[#4b5563] hover:scale-110 transition-all duration-300 interactive"
+                           title="Facebook">
+                            <i class="fa-brands fa-facebook-f text-sm"></i>
+                        </a>
+                        <a href="https://www.linkedin.com/in/abdul-quadir-hashmi-a0342354/" 
+                           class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-[#4b5563] hover:border-[#4b5563] hover:scale-110 transition-all duration-300 interactive"
+                           title="LinkedIn">
+                            <i class="fa-brands fa-linkedin-in text-sm"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Column 2: Navigation Links -->
+                <div class="space-y-4 font-sans">
+                    <h4 class="text-xs uppercase tracking-widest text-white font-bold">Quick Links</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="index.html#home" class="hover:text-white transition-colors interactive">Home</a></li>
+                        <li><a href="index.html#about" class="hover:text-white transition-colors interactive">About Us</a></li>
+                        <li><a href="collection.html" class="hover:text-white transition-colors interactive">Our Collections</a></li>
+                        <li><a href="project.html" class="hover:text-white transition-colors interactive">Featured Projects</a></li>
+                        <li><a href="#contact" class="hover:text-white transition-colors interactive">Contact</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Contact Details -->
+                <div class="space-y-4 font-sans">
+                    <h4 class="text-xs uppercase tracking-widest text-white font-bold">Get in Touch</h4>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-location-dot mt-1 text-[#4b5563]"></i>
+                            <span>I 404 Rashmi Star City, Evershine City, Near Achole Police Station, Vasai East, Mumbai</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i class="fa-solid fa-envelope text-[#4b5563]"></i>
+                            <a href="mailto:decorglasssolution@ymail.com" class="hover:text-white transition-colors interactive">decorglasssolution@ymail.com</a>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <i class="fa-solid fa-phone text-[#4b5563]"></i>
+                            <span class="hover:text-white transition-colors interactive">+91 9930270636</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright -->
+            <div class="w-full flex flex-col md:flex-row justify-between items-center text-gray-500 text-xs uppercase tracking-widest mt-16 pt-8 border-t border-white/5">
+                <p>&copy; 2026 Decor Glass & Solutions. All rights reserved.</p>
+                <p class="mt-4 md:mt-0">developer <a href="https://www.linkedin.com/in/abdul-quadir-hashmi-a0342354/" class="hover:text-white underline underline-offset-4 transition-colors interactive">abdul rehman hashmi</a></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- GSAP & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Custom Cursor Logic
+        
+
+
+              const cursor = document.getElementById('custom-cursor');
+        const scratchPath = document.getElementById('scratch-path');
+        const sparksContainer = document.getElementById('sparks-container');
+        
+        let points = [];
+        const MAX_POINTS = 10; // Slightly longer trail for minimalist mode
+        const FADE_SPEED = 0.1;
+
+        // Update cursor and points on mouse move
+        window.addEventListener('mousemove', (e) => {
+            const { clientX: x, clientY: y } = e;
+            
+            // Move visual cursor
+            cursor.style.left = `${x}px`;
+            cursor.style.top = `${y}px`;
+
+            // Add new point with scratch offset
+            const offset = (Math.random() - 0.5) * 10;
+            const newPoint = {
+                x: x,
+                y: y,
+                ox: x + offset,
+                oy: y + offset,
+                opacity: 1,
+                id: Date.now() + Math.random()
+            };
+
+            points.push(newPoint);
+            if (points.length > MAX_POINTS) {
+                points.shift();
+            }
+
+            // Create a "spark" line occasionally
+            createSpark(x, y);
+        });
+
+        function createSpark(x, y) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            const angle = Math.random() * Math.PI * 1;
+            const length = Math.random() * 10;
+            
+            line.setAttribute("x1", x);
+            line.setAttribute("y1", y);
+            line.setAttribute("x2", x + Math.cos(angle) * length);
+            line.setAttribute("y2", y + Math.sin(angle) * length);
+            line.setAttribute("stroke", "white");
+            line.setAttribute("stroke-width", "0.5");
+            line.setAttribute("opacity", "0.5");
+            
+            sparksContainer.appendChild(line);
+
+            // Remove spark after short duration
+            setTimeout(() => {
+                if (line.parentNode) line.remove();
+            }, 250);
+        }
+
+        function updatePath() {
+            // Fade out points
+            points = points.map(p => ({
+                ...p,
+                opacity: p.opacity - FADE_SPEED
+            })).filter(p => p.opacity > 0);
+
+            // Construct the polyline string
+            const pointsString = points
+                .map(p => `${p.ox},${p.oy}`)
+                .join(' ');
+
+            scratchPath.setAttribute('points', pointsString);
+            
+            // Adjust path opacity based on the newest point
+            if (points.length > 0) {
+                const headOpacity = points[points.length - 1].opacity;
+                scratchPath.setAttribute('stroke', `rgba(255, 255, 255, ${headOpacity * 0.4})`);
+            }
+
+            requestAnimationFrame(updatePath);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            points = [];
+        });
+
+        // Start animation loop
+        requestAnimationFrame(updatePath);
+
+
+
+            // Navbar behavior
+            const navbar = document.getElementById('navbar');
+            ScrollTrigger.create({
+                start: 'top -80',
+                onUpdate: (self) => {
+                    if (self.direction === 1) {
+                        gsap.to(navbar, { yPercent: -100, duration: 0.3 });
+                    } else {
+                        gsap.to(navbar, { 
+                            yPercent: 0, 
+                            duration: 0.3, 
+                            backgroundColor: 'rgba(10, 10, 10, 0.8)',
+                            backdropFilter: 'blur(3px)'
+                        });
+                    }
+                    if (self.progress === 0) {
+                        gsap.to(navbar, { backgroundColor: 'transparent', backdropFilter: 'blur(0px)' });
+                    }
+                }
+            });
+
+            // Loader Timeline
+            const tl = gsap.timeline();
+            tl.to('.loader-bar', {
+                width: '100%',
+                duration: 1.5,
+                ease: "power2.inOut"
+            })
+            .to('.loader-text', {
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out"
+            }, "-=0.5")
+            .to('.loader-screen', {
+                y: "-100%",
+                duration: 1.2,
+                ease: "power4.inOut",
+                delay: 0.5
+            })
+            .to('.hero-title', {
+                y: 0,
+                stagger: 0.15,
+                duration: 1.4,
+                ease: "expo.out"
+            }, "-=0.6")
+            .to('.hero-sub', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power2.out"
+            }, "-=0.8");
+
+            // Hero Image Parallax
+            gsap.to("#hero-img", {
+                scrollTrigger: {
+                    trigger: "#home",
+                    start: "top top",
+                    end: "bottom top",
+                    scrub: true
+                },
+                y: 200,
+                scale: 1,
+                opacity: 0.1
+            });
+
+            // Split Text Animation on Scroll
+            document.querySelectorAll('.reveal-type-trigger').forEach(trigger => {
+                gsap.to(trigger.querySelectorAll('.char'), {
+                    scrollTrigger: {
+                        trigger: trigger,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    },
+                    y: 0,
+                    stagger: 0.002,
+                    duration: 1,
+                    ease: "power4.out"
+                });
+            });
+
+            // Generic Reveal Fades
+            gsap.utils.toArray('.reveal-fade').forEach(elem => {
+                gsap.from(elem, {
+                    scrollTrigger: {
+                        trigger: elem,
+                        start: "top 90%",
+                        toggleActions: "play none none reverse"
+                    },
+                    y: 40,
+                    opacity: 0,
+                    duration: 1.2,
+                    ease: "power3.out"
+                });
+            });
+
+            // Parallax Images
+            gsap.utils.toArray('.parallax-img').forEach(img => {
+                gsap.to(img, {
+                    scrollTrigger: {
+                        trigger: img.parentElement,
+                        start: "top bottom",
+                        end: "bottom top",
+                        scrub: 1.5
+                    },
+                    yPercent: -15,
+                    ease: "none"
+                });
+            });
+
+            // Horizontal Scroll (Desktop)
+            if (window.innerWidth > 800) {
+                let sections = gsap.utils.toArray(".panel");
+                gsap.to(sections, {
+                    xPercent: -100 * (sections.length - 1),
+                    ease: "none",
+                    scrollTrigger: {
+                        trigger: "#projects",
+                        pin: true,
+                        scrub: 1,
+                        snap: {
+                            snapTo: 1 / (sections.length - 1),
+                            duration: 0.5,
+                            ease: "power1.inOut"
+                        },
+                        end: () => "+=" + (document.querySelector("#projects").offsetWidth * 1.5)
+                    }
+                });
+            }
+
+            // Gallery Stagger
+            gsap.from('.gallery-item', {
+                scrollTrigger: {
+                    trigger: '.gallery-container',
+                    start: "top 80%"
+                },
+                x: -30,
+                opacity: 0,
+                stagger: 0.05,
+                duration: 0.5,
+                ease: "power2.out"
+            });
+
+            // Filter logic (updated with GSAP)
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const galleryItems = document.querySelectorAll('.gallery-item');
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => b.classList.remove('bg-white', 'text-black'));
+                    btn.classList.add('bg-white', 'text-black');
+
+                    const filter = btn.getAttribute('data-filter');
+
+                    gsap.to(galleryItems, {
+                        opacity: 0,
+                        scale: 0.9,
+                        duration: 0.3,
+                        onComplete: () => {
+                            galleryItems.forEach(item => {
+                                const category = item.getAttribute('data-category');
+                                if (filter === 'all' || filter === category) {
+                                    item.style.display = 'block';
+                                    gsap.to(item, { opacity: 1, scale: 1, duration: 0.5 });
+                                } else {
+                                    item.style.display = 'none';
+                                }
+                            });
+                            ScrollTrigger.refresh();
+                        }
+                    });
+                });
+            });
+
+            // Mobile Menu
+            const menuBtn = document.getElementById('menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileLinks = document.querySelectorAll('.mobile-link');
+            let isMenuOpen = false;
+
+            const toggleMenu = () => {
+                isMenuOpen = !isMenuOpen;
+                mobileMenu.classList.toggle('translate-x-full', !isMenuOpen);
+                menuBtn.innerHTML = isMenuOpen ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+                
+                if(isMenuOpen) {
+                    gsap.from('.mobile-link', {
+                        x: 50,
+                        opacity: 0,
+                        stagger: 0.1,
+                        duration: 0.8,
+                        ease: "power4.out"
+                    });
+                }
+            };
+
+            menuBtn.addEventListener('click', toggleMenu);
+            mobileLinks.forEach(link => link.addEventListener('click', toggleMenu));
+        });
+
+
+
+        
+    </script>
+</body>
+</html>
